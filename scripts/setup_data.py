@@ -81,15 +81,25 @@ def extract_high_quality_samples(dataset, output_dir: str = "data", max_samples:
     # Combine samples
     final_samples = pd.concat(high_quality_samples, ignore_index=True)
     
-    # Format for fine-tuning
+    # Format for AutoTrain (text-target format)
     formatted_samples = []
     for _, row in final_samples.iterrows():
+        # AutoTrain format: single text column with instruction + content
+        prompt = f"""<|system|>
+You are a legal document summarization expert. Create a concise, accurate summary of the following legal text.
+<|user|>
+Summarize the following legal document:
+
+{row["text"]}
+<|assistant|>
+{row["summary"]}<|end|>"""
+        
         formatted_samples.append({
-            "input_text": row["text"],
-            "target_summary": row["summary"],
+            "text": prompt,
+            "target": row["summary"],  # Keep target separate for validation
             "metadata": {
                 "text_length": row["text_length"],
-                "summary_length": row["summary_length"],
+                "summary_length": row["summary_length"], 
                 "case_id": row.get("id", "unknown")
             }
         })

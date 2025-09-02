@@ -1,146 +1,112 @@
-# Phi-3 8B Summarization Fine-tuning
+# Phi-3 8B Legal Summarization with AutoTrain
 
-A complete pipeline for fine-tuning Microsoft's Phi-3 8B model on the CaseSumm dataset for legal document summarization. This project uses human-evaluated, high-quality text-summary pairs from U.S. Supreme Court opinions.
+A streamlined pipeline for fine-tuning Microsoft's Phi-3 8B model on the CaseSumm dataset using HuggingFace AutoTrain Advanced. This project uses human-evaluated, high-quality text-summary pairs from U.S. Supreme Court opinions.
 
 ## Features
 
 - **High-Quality Dataset**: Uses CaseSumm with 25.6K Supreme Court opinions and human-evaluated summaries
-- **Efficient Training**: LoRA fine-tuning with 4-bit quantization for resource efficiency  
+- **AutoTrain Integration**: No-code fine-tuning with automatic optimization
+- **Simplified Workflow**: 6 simple steps from data to trained model
 - **4K Context Support**: Optimized for Phi-3's 4096 token context window
-- **Portable Setup**: Works across different machines with proper packaging
-- **Evaluation Tools**: Built-in ROUGE scoring and model evaluation
+- **Portable Setup**: Works across different machines with minimal dependencies
 
 ## Quick Start
 
-### Option 1: Ollama (Recommended - Easiest)
-
 ```bash
-# 1. Install Ollama
-curl -fsSL https://ollama.ai/install.sh | sh
-
-# 2. Start Ollama service
-ollama serve  # Keep running in background
-
-# 3. Clone and setup
+# 1. Clone and install
 git clone <repository-url>
 cd phi3_summarization
 pip install -e .
 
-# 4. Deploy model to Ollama
-python scripts/setup_ollama.py
+# 2. Get HuggingFace token (required for AutoTrain)
+# Visit https://huggingface.co/settings/tokens
+export HF_TOKEN=your_token_here
 
-# 5. Start summarizing!
-ollama run phi3-legal-summary
-# or
-python scripts/ollama_inference.py --input-file document.txt
-```
-
-### Option 2: Direct PyTorch Training
-
-```bash
-# Clone and install
-git clone <repository-url>
-cd phi3_summarization
-pip install -e .
-
-# Download dataset (requires ~2GB)
+# 3. Download and prepare data
 python scripts/setup_data.py
+python scripts/prepare_autotrain_data.py
 
-# Fine-tune on legal data
-python scripts/train.py --config configs/phi3_config.yaml
+# 4. Configure training (edit configs/autotrain_config.yaml)
+# Set your username and preferences
 
-# Generate summaries with fine-tuned model
-python scripts/inference.py --model-path ./models/phi3-casesum-lora --input-file document.txt
+# 5. Train with AutoTrain
+python scripts/simple_train.py
+
+# 6. Generate summaries
+python scripts/simple_inference.py --model-path output/model --input-file document.txt
 ```
 
-## Training Pipeline
+## Why AutoTrain?
 
-1. **Data Processing**: Extracts high-quality samples filtered by context length
-2. **Model Setup**: Loads Phi-3 8B with 4-bit quantization and LoRA configuration
-3. **Fine-tuning**: Efficient training with gradient checkpointing and mixed precision
-4. **Evaluation**: ROUGE scoring on validation set
+- **Zero complex configuration**: No need to tune LoRA parameters, learning rates, etc.
+- **Automatic optimization**: AutoTrain finds the best settings for your data
+- **Built-in best practices**: Handles gradient checkpointing, mixed precision, etc.
+- **Resource efficient**: Automatic memory optimization and batch sizing
+- **Easy deployment**: Models ready for HuggingFace Hub
 
 ## Project Structure
 
 ```
 phi3_summarization/
 ├── src/
-│   ├── data/          # Dataset processing and utilities
-│   ├── model/         # Phi-3 model wrapper and LoRA setup
-│   └── utils/         # Evaluation and helper functions
-├── scripts/           # Main entry points
-│   ├── setup_data.py  # Download and process dataset
-│   ├── train.py       # Fine-tuning script
-│   ├── inference.py   # Generate summaries
-│   └── evaluate.py    # Model evaluation
-├── configs/           # Training configurations
-├── examples/          # Usage examples
-├── data/             # Dataset storage (created on first run)
-└── models/           # Model checkpoints (created during training)
+│   ├── data/                    # Dataset processing utilities
+│   └── utils/                   # Simple evaluation tools
+├── scripts/
+│   ├── setup_data.py           # Download CaseSumm dataset
+│   ├── prepare_autotrain_data.py # Format data for AutoTrain
+│   ├── simple_train.py         # AutoTrain wrapper
+│   └── simple_inference.py     # Generate summaries
+├── configs/
+│   └── autotrain_config.yaml   # AutoTrain configuration
+├── examples/
+│   └── quick_start.py          # Complete workflow guide
+└── data/                       # Dataset storage (created on run)
 ```
 
-## Advanced Usage
+## Configuration
 
-### Model Weight Management with Ollama
+Edit `configs/autotrain_config.yaml` to customize:
 
-```bash
-# Setup with fine-tuned weights
-python scripts/setup_ollama.py --lora-path ./models/phi3-casesum-lora --model-name phi3-custom
-
-# List available models
-python scripts/ollama_inference.py --list-models
-
-# Manage models
-ollama list          # List all models
-ollama rm model-name # Remove model
+```yaml
+model: microsoft/Phi-3-mini-4k-instruct
+epochs: 3
+batch_size: 1
+lr: 2e-4
+lora_r: 16
+max_seq_length: 4096
+push_to_hub: false  # Set true to auto-upload
 ```
 
-### Custom Training Configuration
-
-Edit `configs/phi3_config.yaml` to adjust:
-- LoRA parameters (rank, alpha, dropout)
-- Training hyperparameters
-- Context length limits
-- Evaluation settings
-
-### Evaluation
+## Evaluation
 
 ```bash
-# Evaluate fine-tuned model
-python scripts/evaluate.py --model-path ./models/phi3-casesum-lora --max-samples 200
-
-# Compare multiple models
-python scripts/evaluate.py --model-path ./models/version1 --output-file results_v1.json
-python scripts/evaluate.py --model-path ./models/version2 --output-file results_v2.json
+# Simple ROUGE evaluation (after training)
+python -c "
+from src.utils.simple_evaluation import compute_rouge_scores
+# Compare your predictions vs references
+scores = compute_rouge_scores(predictions, references)
+print(scores)
+"
 ```
 
-### Batch Processing
+## Batch Processing
 
-**With Ollama (Recommended):**
 ```bash
-# Process multiple documents efficiently
+# Process multiple documents
 for file in documents/*.txt; do
-  python scripts/ollama_inference.py \
-    --model phi3-legal-summary \
+  python scripts/simple_inference.py \
+    --model-path output/model \
     --input-file "$file" \
     --output-file "summaries/$(basename "$file" .txt)_summary.txt"
 done
 ```
 
-**With PyTorch:**
-```bash
-# Process multiple documents
-for file in documents/*.txt; do
-  python scripts/inference.py --model-path ./models/phi3-casesum-lora --input-file "$file" --output-file "summaries/$(basename "$file" .txt)_summary.txt"
-done
-```
-
 ## Requirements
 
-- **Hardware**: CUDA-compatible GPU with 8GB+ VRAM (recommended)
-- **Software**: Python 3.8+, CUDA 11.8+
-- **Memory**: 16GB+ RAM for training, 8GB+ for inference
-- **Storage**: ~5GB for models and dataset
+- **Hardware**: CUDA-compatible GPU with 8GB+ VRAM (AutoTrain optimizes automatically)
+- **Software**: Python 3.10+, HuggingFace account with token
+- **Memory**: 8GB+ RAM (AutoTrain handles memory optimization)  
+- **Storage**: ~3GB for dataset + model outputs
 
 ## Dataset Information
 
@@ -158,13 +124,13 @@ Expected ROUGE scores on validation set:
 - ROUGE-2: 0.25-0.35  
 - ROUGE-L: 0.40-0.50
 
-Training time: 2-4 hours on RTX 4090, 6-8 hours on RTX 3080
+Training time: 2-4 hours (AutoTrain optimizes automatically)
 
 ## Troubleshooting
 
-**Memory Issues**: Reduce batch size or use gradient checkpointing
-**Context Length**: Adjust `max_context_length` in config for longer documents  
-**Quality**: Increase training epochs or adjust LoRA parameters for better performance
+**AutoTrain Issues**: Check HF_TOKEN and ensure you have write permissions
+**Memory Issues**: AutoTrain handles this automatically with gradient checkpointing
+**Data Format**: Ensure your data matches AutoTrain's text/target column format
 
 ## License
 

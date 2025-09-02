@@ -1,61 +1,38 @@
 #!/usr/bin/env python3
 """
-Quick start example for Phi-3 summarization.
+Quick start example showing the complete AutoTrain workflow.
 """
 
-import sys
-from pathlib import Path
-
-# Add src to path
-sys.path.append(str(Path(__file__).parent.parent / "src"))
-
-from model.phi3_model import Phi3SummarizationModel
-
-
 def main():
-    """Quick start example."""
+    """Show the complete workflow."""
     
-    # Sample legal text (excerpt)
-    sample_text = """
-    In this case, the Supreme Court addressed the fundamental question of whether 
-    the Fourth Amendment's protection against unreasonable searches and seizures 
-    applies to digital devices at international borders. The petitioner argued 
-    that searching electronic devices without a warrant violates constitutional 
-    rights, while the government maintained that border searches have historically 
-    been exempt from warrant requirements. The case involves complex questions 
-    of privacy, national security, and the evolving nature of digital technology 
-    in law enforcement. The Court must balance individual privacy rights against 
-    the government's legitimate interest in border security and immigration 
-    enforcement.
-    """
-    
-    print("Loading Phi-3 model...")
-    
-    # Initialize model (this will download if not cached)
-    model = Phi3SummarizationModel()
-    model.load_model(use_4bit=True)
-    
-    # For demonstration, we'll use the base model
-    # In practice, you'd load your fine-tuned LoRA weights here
-    
-    print("Generating summary...")
-    
-    # Generate summary
-    summary = model.generate_summary(sample_text, max_new_tokens=256)
-    
-    print("\n" + "="*50)
-    print("ORIGINAL TEXT:")
-    print("="*50)
-    print(sample_text)
-    
-    print("\n" + "="*50)
-    print("GENERATED SUMMARY:")
-    print("="*50)
-    print(summary)
-    print("="*50)
-    
-    print("\nNOTE: This example uses the base Phi-3 model.")
-    print("For best results, train on legal data using: python scripts/train.py")
+    print("""
+🚀 Phi-3 Legal Summarization Quick Start Guide
+
+Step 1: Install dependencies
+    pip install -e .
+
+Step 2: Get HuggingFace token
+    - Go to https://huggingface.co/settings/tokens
+    - Create a token with write access
+    - Set: export HF_TOKEN=your_token_here
+
+Step 3: Download and prepare data
+    python scripts/setup_data.py
+    python scripts/prepare_autotrain_data.py
+
+Step 4: Configure training
+    - Edit configs/autotrain_config.yaml
+    - Set your username and preferences
+
+Step 5: Train model
+    python scripts/simple_train.py
+
+Step 6: Test model
+    python scripts/simple_inference.py --model-path output/model --input-text "Your legal text here"
+
+That's it! AutoTrain handles all the complexity.
+    """)
 
 
 if __name__ == "__main__":
